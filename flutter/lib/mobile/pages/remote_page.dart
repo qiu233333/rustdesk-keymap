@@ -23,6 +23,7 @@ import '../../models/model.dart';
 import '../../models/platform_model.dart';
 import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
+import '../remote_screen_orientation.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
 
@@ -93,6 +94,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   bool _showGestureHelp = false;
   String _value = '';
   Orientation? _currentOrientation;
+  final _screenOrientation = RemoteScreenOrientation();
   final _uniqueKey = UniqueKey();
   Timer? _iosKeyboardWorkaroundTimer;
 
@@ -186,6 +188,9 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
 
   @override
   Future<void> dispose() async {
+    if (isAndroid) {
+      unawaited(_screenOrientation.reset());
+    }
     HardwareKeyboard.instance.removeHandler(_handleLocalKeyEvent);
     WidgetsBinding.instance.removeObserver(this);
     // Close the session up-front. `gFFI.close()` below only calls `sessionClose`
@@ -827,6 +832,17 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     final y = size.height;
     final mobileActionMenus = _getMobileActionMenus();
     final menus = toolbarControls(context, id, gFFI);
+
+    if (isAndroid) {
+      menus.insert(
+          0,
+          TTextMenu(
+            child: Text(translate('Rotate screen')),
+            trailingIcon: Icon(Icons.screen_rotation, color: MyTheme.accent),
+            onPressed: () =>
+                _screenOrientation.rotate(View.of(context).physicalSize),
+          ));
+    }
 
     final List<PopupMenuEntry<int>> more = [
       ...mobileActionMenus

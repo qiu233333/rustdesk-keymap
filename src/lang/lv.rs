@@ -827,5 +827,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Request approval", "Pieprasīt apstiprinājumu"),
         ("Forever", "Uz visiem laikiem"),
         ("Custom key mapping", ""),
+        ("Rotate screen", ""),
     ].iter().cloned().collect();
 }
