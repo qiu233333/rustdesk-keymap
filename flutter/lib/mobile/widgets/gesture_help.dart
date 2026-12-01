@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/input_model.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:get/get.dart';
@@ -75,6 +76,9 @@ class _GestureHelpState extends State<GestureHelp> {
 
   @override
   Widget build(BuildContext context) {
+    final screenTouch = isAndroid &&
+        !isWeb &&
+        widget.inputModel?.peerPlatform == kPeerPlatformWindows;
     final size = MediaQuery.of(context).size;
     final space = 12.0;
     var width = size.width - 2 * space;
@@ -290,22 +294,36 @@ class _GestureHelpState extends State<GestureHelp> {
                               width,
                               GestureIcons.iconGesturePressHold,
                               translate("One-Long Tap"),
-                              translate("Right Mouse")),
+                              translate(
+                                  screenTouch ? "Mouse Drag" : "Right Mouse")),
+                          if (screenTouch)
+                            GestureInfo(
+                                width,
+                                GestureIcons.iconGestureFTap_,
+                                translate("Two-Finger Tap"),
+                                translate("Right Mouse")),
                           GestureInfo(
                               width,
                               GestureIcons.iconGestureFSwipeRight,
                               translate("One-Finger Move"),
-                              translate("Mouse Drag")),
+                              screenTouch
+                                  ? '${translate("Mouse Drag")}\n${translate("Canvas Zoom")} → ${translate("Canvas Move")}'
+                                  : translate("Mouse Drag")),
                           GestureInfo(
                               width,
-                              GestureIcons.iconGestureFThreeFingers,
-                              translate("Three-Finger vertically"),
+                              screenTouch
+                                  ? GestureIcons.iconGestureFDrag
+                                  : GestureIcons.iconGestureFThreeFingers,
+                              translate(screenTouch
+                                  ? "Two-Finger Move"
+                                  : "Three-Finger vertically"),
                               translate("Mouse Wheel")),
-                          GestureInfo(
-                              width,
-                              GestureIcons.iconGestureFDrag,
-                              translate("Two-Finger Move"),
-                              translate("Canvas Move")),
+                          if (!screenTouch)
+                            GestureInfo(
+                                width,
+                                GestureIcons.iconGestureFDrag,
+                                translate("Two-Finger Move"),
+                                translate("Canvas Move")),
                           GestureInfo(
                               width,
                               GestureIcons.iconGesturePinch,

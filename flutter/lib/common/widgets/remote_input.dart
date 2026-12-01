@@ -10,6 +10,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/models/input_model.dart';
+import 'package:flutter_hbb/mobile/widgets/screen_touch_region.dart';
 
 import './gestures.dart';
 
@@ -119,6 +120,14 @@ class _RawTouchGestureDetectorRegionState
 
   @override
   Widget build(BuildContext context) {
+    if (isAndroid &&
+        !isWeb &&
+        ffiModel.isPeerWindows &&
+        ffiModel.touchMode &&
+        !widget.isCamera &&
+        !inputModel.relativeMouseMode.value) {
+      return ScreenTouchRegion(ffi: ffi, child: widget.child);
+    }
     return RawGestureDetector(
       child: widget.child,
       gestures: makeGestures(context),
