@@ -29,7 +29,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake libclang-dev llvm-dev nasm ninja-build pkg-config libgtk-3-dev libasound2-dev libpulse-dev libva-dev libxdo-dev libxcb-randr0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev openjdk-17-jdk-headless
+          sudo apt-get install -y clang cmake gcc-multilib g++-multilib libclang-dev llvm-dev nasm ninja-build pkg-config libgtk-3-dev libasound2-dev libpulse-dev libva-dev libxdo-dev libxcb-randr0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev openjdk-17-jdk-headless
 
       - name: Restore compatible bridge from desktop build
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -95,17 +95,27 @@ jobs:
         with:
           prefix-key: rustdesk-lib-cache-android
           key: aarch64-linux-android
+          cache-on-failure: true
 
       - name: Build native library
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+          BINDGEN_EXTRA_CLANG_ARGS: --sysroot=${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/sysroot -I${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/aarch64-linux-android -D__ANDROID_API__=21
         run: |
           cargo install cargo-ndk --version 3.1.2 --locked
           ./flutter/ndk_arm64.sh
           mkdir -p flutter/android/app/src/main/jniLibs/arm64-v8a
           cp target/aarch64-linux-android/release/liblibrustdesk.so flutter/android/app/src/main/jniLibs/arm64-v8a/librustdesk.so
           cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" flutter/android/app/src/main/jniLibs/arm64-v8a/
+
+      - name: Upload native library
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: librustdesk.so.aarch64-linux-android
+          path: target/aarch64-linux-android/release/liblibrustdesk.so
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Build APK
         run: |
@@ -131,13 +141,5 @@ jobs:
         with:
           name: rustdesk-screen-touch-arm64
           path: apk/
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload native library
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: librustdesk.so.aarch64-linux-android
-          path: target/aarch64-linux-android/release/liblibrustdesk.so
           if-no-files-found: error
           retention-days: 30
