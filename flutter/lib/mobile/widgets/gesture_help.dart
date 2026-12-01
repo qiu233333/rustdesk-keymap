@@ -78,7 +78,8 @@ class _GestureHelpState extends State<GestureHelp> {
   Widget build(BuildContext context) {
     final screenTouch = isAndroid &&
         !isWeb &&
-        widget.inputModel?.peerPlatform == kPeerPlatformWindows;
+        (widget.inputModel?.peerPlatform == kPeerPlatformWindows ||
+            widget.inputModel?.peerPlatform == kPeerPlatformMacOS);
     final size = MediaQuery.of(context).size;
     final space = 12.0;
     var width = size.width - 2 * space;

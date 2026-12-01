@@ -122,7 +122,8 @@ class _RawTouchGestureDetectorRegionState
   Widget build(BuildContext context) {
     if (isAndroid &&
         !isWeb &&
-        ffiModel.isPeerWindows &&
+        (ffiModel.isPeerWindows ||
+            ffiModel.pi.platform == kPeerPlatformMacOS) &&
         ffiModel.touchMode &&
         !widget.isCamera &&
         !inputModel.relativeMouseMode.value) {
