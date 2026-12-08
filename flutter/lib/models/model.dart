@@ -964,6 +964,12 @@ class FfiModel with ChangeNotifier {
     } else if (text == kMsgboxTextWaitingForImage) {
       showConnectedWaitingForImage(dialogManager, sessionId, type, title, text);
     } else if (title == 'Privacy mode') {
+      if (isAndroid &&
+          type == 'custom-nocancel' &&
+          text == 'Enter privacy mode') {
+        showToast(translate(text));
+        return;
+      }
       final hasRetry = evt['hasRetry'] == 'true';
       showPrivacyFailedDialog(
           sessionId, type, title, text, link, hasRetry, dialogManager);

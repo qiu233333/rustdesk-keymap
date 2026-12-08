@@ -149,6 +149,7 @@ const String kOptionEnableFileCopyPaste = "enable-file-copy-paste";
 const String kOptionDisableClipboard = "disable_clipboard";
 const String kOptionLockAfterSessionEnd = "lock_after_session_end";
 const String kOptionPrivacyMode = "privacy_mode";
+const String kOptionAllowAutoLandscape = "allow-auto-landscape";
 const String kOptionTouchMode = "touch-mode";
 const String kOptionI444 = "i444";
 const String kOptionSwapLeftRightMouse = "swap-left-right-mouse";

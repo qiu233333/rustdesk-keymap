@@ -1335,8 +1335,22 @@ class __DisplayPageState extends State<_DisplayPage> {
         ),
         SettingsSection(
           title: Text(translate('Other Default Options')),
-          tiles:
-              otherDefaultSettings().map((e) => otherRow(e.$1, e.$2)).toList(),
+          tiles: [
+            if (isAndroid)
+              SettingsTile.switchTile(
+                title: Text(translate('Start remote sessions in landscape')),
+                initialValue:
+                    mainGetLocalBoolOptionSync(kOptionAllowAutoLandscape),
+                onToggle: isOptionFixed(kOptionAllowAutoLandscape)
+                    ? null
+                    : (value) async {
+                        await mainSetLocalBoolOption(
+                            kOptionAllowAutoLandscape, value);
+                        if (mounted) setState(() {});
+                      },
+              ),
+            ...otherDefaultSettings().map((e) => otherRow(e.$1, e.$2)),
+          ],
         ),
       ]),
     );
