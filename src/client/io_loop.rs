@@ -123,15 +123,6 @@ impl ParsedPeerInfo {
     }
 }
 
-#[cfg(any(target_os = "android", test))]
-fn android_auto_privacy_mode_enabled(
-    peer_enabled: bool,
-    peer_supported: bool,
-    default_option: &str,
-) -> bool {
-    peer_enabled || (peer_supported && default_option == "Y")
-}
-
 impl<T: InvokeUiSession> Remote<T> {
     pub fn new(
         handler: Session<T>,
@@ -1515,13 +1506,10 @@ impl<T: InvokeUiSession> Remote<T> {
         }
         let lc = self.handler.lc.read().unwrap();
         let privacy_mode_enabled = lc.get_toggle_option("privacy-mode");
-        // Existing peer configs can retain the value from before the default changed.
         #[cfg(target_os = "android")]
-        let privacy_mode_enabled = android_auto_privacy_mode_enabled(
-            privacy_mode_enabled,
-            lc.is_privacy_mode_supported(),
-            &config::UserDefaultConfig::load().get(keys::OPTION_PRIVACY_MODE),
-        );
+        let privacy_mode_enabled = lc
+            .display_defaults
+            .should_enable_privacy_mode(privacy_mode_enabled, lc.is_privacy_mode_supported());
         if lc.version >= hbb_common::get_version_number("1.2.4") && privacy_mode_enabled {
             let impl_key = lc.get_option("privacy-mode-impl-key");
             if impl_key == crate::privacy_mode::PRIVACY_MODE_IMPL_WIN_VIRTUAL_DISPLAY
@@ -3277,23 +3265,6 @@ mod tests {
             let msg = Message::parse_from_bytes(&bytes).unwrap();
             assert_eq!(msg.misc().option().custom_fps, expected);
         }
-    }
-}
-
-#[cfg(test)]
-mod android_auto_privacy_mode_tests {
-    use super::android_auto_privacy_mode_enabled;
-
-    #[test]
-    fn enabled_default_applies_to_previously_connected_peers() {
-        assert!(android_auto_privacy_mode_enabled(false, true, "Y"));
-        assert!(!android_auto_privacy_mode_enabled(false, false, "Y"));
-    }
-
-    #[test]
-    fn disabled_default_retains_saved_peer_setting() {
-        assert!(!android_auto_privacy_mode_enabled(false, true, ""));
-        assert!(android_auto_privacy_mode_enabled(true, true, ""));
     }
 }
 
