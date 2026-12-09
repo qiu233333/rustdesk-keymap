@@ -1505,9 +1505,12 @@ impl<T: InvokeUiSession> Remote<T> {
             return;
         }
         let lc = self.handler.lc.read().unwrap();
-        if lc.version >= hbb_common::get_version_number("1.2.4")
-            && lc.get_toggle_option("privacy-mode")
-        {
+        let privacy_mode_enabled = lc.get_toggle_option("privacy-mode");
+        #[cfg(target_os = "android")]
+        let privacy_mode_enabled = lc
+            .display_defaults
+            .should_enable_privacy_mode(privacy_mode_enabled, lc.is_privacy_mode_supported());
+        if lc.version >= hbb_common::get_version_number("1.2.4") && privacy_mode_enabled {
             let impl_key = lc.get_option("privacy-mode-impl-key");
             if impl_key == crate::privacy_mode::PRIVACY_MODE_IMPL_WIN_VIRTUAL_DISPLAY
                 && !self.peer_info.is_support_virtual_display()

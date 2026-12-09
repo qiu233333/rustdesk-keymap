@@ -1353,6 +1353,8 @@ impl<T: InvokeUiSession> Session<T> {
             lc.peer_relay = true;
         }
         self.lc.write().unwrap().peer_info = None;
+        #[cfg(target_os = "android")]
+        self.lc.write().unwrap().apply_android_display_defaults();
         self.reconnect_count.fetch_add(1, Ordering::SeqCst);
         let mut lock = self.thread.lock().unwrap();
         // No need to join the previous thread, because it will exit automatically.

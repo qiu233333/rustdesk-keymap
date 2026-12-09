@@ -95,6 +95,8 @@ pub use super::lang::*;
 
 mod login_method;
 
+#[cfg(any(target_os = "android", test))]
+mod android_display_defaults;
 #[cfg(not(target_os = "linux"))]
 mod audio_playback;
 #[cfg(target_os = "windows")]
@@ -2839,6 +2841,8 @@ pub struct LoginConfigHandler {
     pub remember: bool,
     login_method: login_method::LoginMethod,
     config: PeerConfig,
+    #[cfg(target_os = "android")]
+    display_defaults: android_display_defaults::DisplayDefaults,
     pub port_forward: (String, i32),
     /// This login's `multiplex`, filled with `port_forward` under the turn
     /// lock. `port_forward_mux` says whether a mapping probes for the tunnel;
@@ -2963,6 +2967,8 @@ impl LoginConfigHandler {
         let config = self.load_config();
         self.remember = !config.password.is_empty();
         self.config = config;
+        #[cfg(target_os = "android")]
+        self.apply_android_display_defaults();
 
         let conn_token = conn_token
             .map(|x| serde_json::from_str::<ConnToken>(&x).ok())
@@ -3051,7 +3057,29 @@ impl LoginConfigHandler {
     /// Load [`PeerConfig`].
     pub fn load_config(&self) -> PeerConfig {
         debug_assert!(self.id.len() > 0);
+        #[cfg(target_os = "android")]
+        if !self.display_defaults.is_empty() {
+            let mut config = PeerConfig::load(&self.id);
+            self.display_defaults.copy_session_options(&mut config, &self.config);
+            return config;
+        }
         PeerConfig::load(&self.id)
+    }
+
+    #[cfg(target_os = "android")]
+    pub(super) fn apply_android_display_defaults(&mut self) {
+        if !matches!(
+            self.conn_type,
+            ConnType::DEFAULT_CONN | ConnType::TERMINAL | ConnType::VIEW_CAMERA
+        ) {
+            return;
+        }
+        if !self.display_defaults.is_empty() {
+            let device = PeerConfig::load(&self.id);
+            self.display_defaults.copy_session_options(&mut self.config, &device);
+        }
+        self.display_defaults = android_display_defaults::DisplayDefaults::load();
+        self.display_defaults.apply(&mut self.config);
     }
 
     /// Save a [`PeerConfig`] into the handler.
@@ -3060,6 +3088,16 @@ impl LoginConfigHandler {
     ///
     /// * `config` - [`PeerConfig`] to save.
     pub fn save_config(&mut self, config: PeerConfig) {
+        #[cfg(target_os = "android")]
+        if !self.display_defaults.is_empty() {
+            let device = PeerConfig::load(&self.id);
+            let mut persisted = config.clone();
+            self.display_defaults
+                .restore_device_options(&mut persisted, &device, &self.config);
+            persisted.store(&self.id);
+            self.config = config;
+            return;
+        }
         config.store(&self.id);
         self.config = config;
     }
@@ -3326,6 +3364,16 @@ impl LoginConfigHandler {
                 .get(&name)
                 .map(|o| !o.is_empty())
                 .unwrap_or(false);
+            #[cfg(target_os = "android")]
+            if !self.display_defaults.is_empty() {
+                if is_set {
+                    config.options.remove(&name);
+                } else {
+                    config.options.insert(name, "Y".to_owned());
+                }
+                self.save_config(config);
+                return None;
+            }
             if is_set {
                 self.config.options.remove(&name);
             } else {
@@ -3438,12 +3486,17 @@ impl LoginConfigHandler {
     }
 
     pub fn get_supported_decoding(&self) -> SupportedDecoding {
-        Decoder::supported_decodings(
+        let decoding = Decoder::supported_decodings(
             Some(&self.id),
             use_texture_render(),
             self.adapter_luid,
             &self.mark_unsupported,
-        )
+        );
+        #[cfg(target_os = "android")]
+        let decoding = self
+            .display_defaults
+            .with_decoding_preferences(decoding, &self.config);
+        decoding
     }
 
     /// Parse the image quality option.
@@ -3900,6 +3953,9 @@ impl LoginConfigHandler {
     }
 
     pub fn update_supported_decodings(&self) -> Message {
+        #[cfg(target_os = "android")]
+        let decoding = self.get_supported_decoding();
+        #[cfg(not(target_os = "android"))]
         let decoding = scrap::codec::Decoder::supported_decodings(
             Some(&self.id),
             use_texture_render(),

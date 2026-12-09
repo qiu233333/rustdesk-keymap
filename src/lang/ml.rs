@@ -828,5 +828,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Forever", "എന്നേക്കും"),
         ("Custom key mapping", ""),
         ("Rotate screen", ""),
+        ("Start remote sessions in landscape", ""),
     ].iter().cloned().collect();
 }
