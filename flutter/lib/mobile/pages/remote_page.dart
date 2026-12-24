@@ -124,6 +124,9 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (isAndroid && mainGetLocalBoolOptionSync(kOptionAllowAutoLandscape)) {
+      unawaited(_screenOrientation.landscape());
+    }
     gFFI.ffiModel.updateEventListener(sessionId, widget.id);
     gFFI.start(
       widget.id,

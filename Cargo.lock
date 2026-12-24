@@ -7074,7 +7074,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustdesk"
+name = "qiudesk"
 version = "1.5.3"
 dependencies = [
  "android-wakelock",
@@ -7191,7 +7191,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustdesk-portable-packer"
+name = "qiudesk-portable-packer"
 version = "1.5.3"
 dependencies = [
  "brotli",

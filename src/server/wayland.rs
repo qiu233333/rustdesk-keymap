@@ -224,7 +224,7 @@ mod tests {
         let gst = staged_message("gst-plugin:unavailable:pipewiresrc", false);
         assert_eq!(
             gst,
-            "RustDesk could not load a GStreamer component needed for screen capture ({pipewiresrc})"
+            "QiuDesk could not load a GStreamer component needed for screen capture ({pipewiresrc})"
         );
         let open = gst.find('{').expect("no placeholder");
         let close = gst[open..].find('}').expect("unclosed placeholder") + open;

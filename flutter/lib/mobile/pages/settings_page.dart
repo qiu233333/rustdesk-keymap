@@ -38,7 +38,7 @@ class SettingsPage extends StatefulWidget implements PageShape {
   State<SettingsPage> createState() => _SettingsState();
 }
 
-const url = 'https://rustdesk.com/';
+const url = 'https://github.com/qiu233333/rustdesk-keymap';
 
 enum KeepScreenOn {
   never,
@@ -1066,7 +1066,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 title: Text(translate("Version: ") + version),
                 value: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('rustdesk.com',
+                  child: Text('QiuDesk on GitHub',
                       style: TextStyle(
                         decoration: TextDecoration.underline,
                       )),
@@ -1212,12 +1212,11 @@ void showAbout(OverlayDialogManager dialogManager) {
         Text('Version: $version'),
         InkWell(
             onTap: () async {
-              const url = 'https://rustdesk.com/';
               await launchUrl(Uri.parse(url));
             },
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('rustdesk.com',
+              child: Text('QiuDesk on GitHub',
                   style: TextStyle(
                     decoration: TextDecoration.underline,
                   )),
@@ -1335,8 +1334,22 @@ class __DisplayPageState extends State<_DisplayPage> {
         ),
         SettingsSection(
           title: Text(translate('Other Default Options')),
-          tiles:
-              otherDefaultSettings().map((e) => otherRow(e.$1, e.$2)).toList(),
+          tiles: [
+            if (isAndroid)
+              SettingsTile.switchTile(
+                title: Text(translate('Start remote sessions in landscape')),
+                initialValue:
+                    mainGetLocalBoolOptionSync(kOptionAllowAutoLandscape),
+                onToggle: isOptionFixed(kOptionAllowAutoLandscape)
+                    ? null
+                    : (value) async {
+                        await mainSetLocalBoolOption(
+                            kOptionAllowAutoLandscape, value);
+                        if (mounted) setState(() {});
+                      },
+              ),
+            ...otherDefaultSettings().map((e) => otherRow(e.$1, e.$2)),
+          ],
         ),
       ]),
     );
@@ -1353,7 +1366,7 @@ class __DisplayPageState extends State<_DisplayPage> {
           : (b) async {
               await setOtherDefaultSettingOption(
                 key,
-                b ? 'Y' : defaultOptionNo,
+                b ? 'Y' : (isAndroid ? 'N' : defaultOptionNo),
               );
               setState(() {});
             },

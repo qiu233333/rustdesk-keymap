@@ -24,6 +24,16 @@ void main() {
     messenger.setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
+  test('automatic landscape allows either direction and resets on exit',
+      () async {
+    await orientation.landscape();
+    await orientation.reset();
+    expect(requests, [
+      ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight'],
+      [],
+    ]);
+  });
+
   test('a portrait session can force landscape in either direction', () async {
     await orientation.rotate(const Size(1080, 2400));
     expect(requests, [
@@ -38,8 +48,7 @@ void main() {
     ]);
   });
 
-  test('only manually rotated sessions restore system orientation on exit',
-      () async {
+  test('reset is a no-op until an orientation override is applied', () async {
     await orientation.reset();
     expect(requests, isEmpty);
 

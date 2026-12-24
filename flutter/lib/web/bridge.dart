@@ -92,7 +92,7 @@ class CursorShape {
   });
 }
 
-class RustdeskImpl {
+class QiuDeskImpl {
   // The core answers through the callback, before callMethod returns.
   Future<CursorShape?> sessionGetCursorShape(
       {required UuidValue sessionId, required String id, dynamic hint}) {
@@ -872,7 +872,8 @@ class RustdeskImpl {
   }
 
   String mainGetAppNameSync({dynamic hint}) {
-    return js.context.callMethod('getByName', ['app-name']);
+    final String name = js.context.callMethod('getByName', ['app-name']);
+    return name == 'RustDesk' ? 'QiuDesk' : name;
   }
 
   String mainUriPrefixSync({dynamic hint}) {
@@ -1525,10 +1526,16 @@ class RustdeskImpl {
 
   String translate(
       {required String name, required String locale, dynamic hint}) {
-    return js.context.callMethod('getByName', [
+    final String text = js.context.callMethod('getByName', [
       'translate',
       jsonEncode({'locale': locale, 'text': name})
     ]);
+    if (mainGetAppNameSync() == 'QiuDesk' &&
+        name != 'powered_by_me' &&
+        !name.startsWith('upgrade_rustdesk_server_pro')) {
+      return text.replaceAll('RustDesk', 'QiuDesk');
+    }
+    return text;
   }
 
   int sessionGetRgbaSize(
@@ -1709,8 +1716,7 @@ class RustdeskImpl {
   }
 
   bool isCustomClient({dynamic hint}) {
-    // is_custom_client() checks if app name is not "RustDesk"
-    return mainGetAppNameSync(hint: hint) != "RustDesk";
+    return mainGetAppNameSync(hint: hint) != 'QiuDesk';
   }
 
   bool isDisableSettings({dynamic hint}) {
