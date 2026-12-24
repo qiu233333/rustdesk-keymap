@@ -16,13 +16,14 @@ cert.pfx
 *.bak
 *png
 *svg
+!res/qiudesk-banner.svg
 *jpg
 sciter.dll
 **pdb
 src/bridge_generated.rs
 src/bridge_generated.io.rs
 *deb
-rustdesk
+qiudesk
 *.cache
 # appimage
 appimage/AppDir

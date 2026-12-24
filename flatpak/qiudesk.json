@@ -1,12 +1,12 @@
 {
-  "id": "com.rustdesk.RustDesk",
+  "id": "io.github.qiu233333.qiudesk",
   "runtime": "org.freedesktop.Platform",
   "runtime-version": "24.08",
   "sdk": "org.freedesktop.Sdk",
-  "command": "rustdesk",
+  "command": "qiudesk",
   "cleanup": ["/include", "/lib/pkgconfig", "/share/gtk-doc"],
-  "rename-desktop-file": "rustdesk.desktop",
-  "rename-icon": "rustdesk",
+  "rename-desktop-file": "qiudesk.desktop",
+  "rename-icon": "qiudesk",
   "modules": [
     "shared-modules/libappindicator/libappindicator-gtk3-12.10.json",
     {
@@ -22,21 +22,22 @@
       ]
     },
     {
-      "name": "rustdesk",
+      "name": "qiudesk",
       "buildsystem": "simple",
       "build-commands": [
-        "bsdtar -Oxf rustdesk.deb data.tar.xz | bsdtar -xf -",
+        "bsdtar -Oxf qiudesk.deb data.tar.xz | bsdtar -xf -",
         "cp -r usr/* /app/",
-        "mkdir -p /app/bin && ln -s /app/share/rustdesk/rustdesk /app/bin/rustdesk"
+        "install -Dm644 io.github.qiu233333.qiudesk.metainfo.xml /app/share/metainfo/io.github.qiu233333.qiudesk.metainfo.xml",
+        "mkdir -p /app/bin && ln -s /app/share/qiudesk/qiudesk /app/bin/qiudesk"
       ],
       "sources": [
         {
           "type": "file",
-          "path": "rustdesk.deb"
+          "path": "qiudesk.deb"
         },
         {
           "type": "file",
-          "path": "com.rustdesk.RustDesk.metainfo.xml"
+          "path": "io.github.qiu233333.qiudesk.metainfo.xml"
         }
       ]
     }

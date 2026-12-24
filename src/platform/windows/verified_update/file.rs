@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn mismatched_sha256_removes_verified_copy() {
         let source_path = std::env::temp_dir().join(format!(
-            "rustdesk-update-source-{}-{}.exe",
+            "qiudesk-update-source-{}-{}.exe",
             std::process::id(),
             hbb_common::rand::random::<u64>()
         ));
@@ -260,7 +260,7 @@ mod tests {
     #[test]
     fn verified_update_file_size_must_match_expected_size() {
         let source_path = std::env::temp_dir().join(format!(
-            "rustdesk-update-size-test-{}-{}.exe",
+            "qiudesk-update-size-test-{}-{}.exe",
             std::process::id(),
             hbb_common::rand::random::<u64>()
         ));

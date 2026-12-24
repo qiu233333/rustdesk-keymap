@@ -2,7 +2,7 @@ use std::{
     collections::HashMap,
     future::Future,
     net::SocketAddr,
-    sync::{Arc, Mutex, RwLock},
+    sync::{Arc, Mutex, Once, RwLock},
     task::Poll,
 };
 
@@ -51,7 +51,11 @@ pub enum GrabState {
 pub type NotifyMessageBox = fn(String, String, String, String) -> dyn Future<Output = ()>;
 
 // the executable name of the portable version
-pub const PORTABLE_APPNAME_RUNTIME_ENV_KEY: &str = "RUSTDESK_APPNAME";
+pub const PORTABLE_APPNAME_RUNTIME_ENV_KEY: &str = "QIUDESK_APPNAME";
+pub(crate) const STOCK_APP_NAME: &str = "QiuDesk";
+pub(crate) const STOCK_APP_ORG: &str = "io.github.qiu233333";
+// Upstream releases and signing keys are not QiuDesk's update channel.
+pub(crate) const CHECK_UPSTREAM_UPDATES: bool = false;
 
 pub const PLATFORM_WINDOWS: &str = "Windows";
 pub const PLATFORM_LINUX: &str = "Linux";
@@ -120,7 +124,16 @@ impl Drop for SimpleCallOnReturn {
     }
 }
 
+pub(crate) fn init_app_identity() {
+    static INIT: Once = Once::new();
+    INIT.call_once(|| {
+        *config::APP_NAME.write().unwrap() = STOCK_APP_NAME.to_owned();
+        *config::ORG.write().unwrap() = STOCK_APP_ORG.to_owned();
+    });
+}
+
 pub fn global_init() -> bool {
+    init_app_identity();
     #[cfg(all(target_os = "linux", feature = "drm"))]
     crate::platform::linux::dispatch_wayland_display_probe();
     #[cfg(target_os = "linux")]
@@ -1058,7 +1071,7 @@ pub fn is_modifier(evt: &KeyEvent) -> bool {
 }
 
 pub fn check_software_update() {
-    if is_custom_client() {
+    if !CHECK_UPSTREAM_UPDATES || is_custom_client() {
         return;
     }
     let opt = LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE);
@@ -1177,6 +1190,9 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    if !CHECK_UPSTREAM_UPDATES {
+        bail!("QiuDesk does not use the RustDesk update channel");
+    }
     let (request, url) =
         hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
     let proxy_conf = Config::get_socks();
@@ -1224,12 +1240,13 @@ pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
 
 #[inline]
 pub fn get_app_name() -> String {
+    init_app_identity();
     hbb_common::config::APP_NAME.read().unwrap().clone()
 }
 
 #[inline]
 pub fn is_rustdesk() -> bool {
-    hbb_common::config::APP_NAME.read().unwrap().eq("RustDesk")
+    get_app_name() == "RustDesk"
 }
 
 #[inline]
@@ -2276,7 +2293,7 @@ pub fn check_process(arg: &str, mut same_uid: bool) -> bool {
         if same_uid && p.user_id() != my_uid {
             continue;
         }
-        // on mac, p.cmd() get "/Applications/RustDesk.app/Contents/MacOS/RustDesk", "XPC_SERVICE_NAME=com.carriez.RustDesk_server"
+        // On macOS p.cmd() may include XPC_SERVICE_NAME after the executable.
         let parg = if p.cmd().len() <= 1 { "" } else { &p.cmd()[1] };
         if arg.is_empty() {
             if !parg.starts_with("--") {
@@ -2507,6 +2524,7 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    init_app_identity();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2605,6 +2623,7 @@ pub fn get_dst_align_rgba() -> usize {
 }
 
 pub fn read_custom_client(config: &str) {
+    init_app_identity();
     let Ok(data) = decode64(config) else {
         log::error!("Failed to decode custom client config");
         return;
@@ -2707,7 +2726,7 @@ pub fn get_builtin_option(key: &str) -> String {
 
 #[inline]
 pub fn is_custom_client() -> bool {
-    get_app_name() != "RustDesk"
+    get_app_name() != STOCK_APP_NAME
 }
 
 pub fn verify_login(_raw: &str, _id: &str) -> bool {
@@ -3116,6 +3135,13 @@ mod tests {
         for uuid in ["", "\r\nPING\r\n", "a b", "a\0", too_long.as_str()] {
             assert!(check_relay_uuid(uuid).is_err(), "accepted {uuid:?}");
         }
+    }
+
+    #[test]
+    fn stock_client_uses_qiudesk_identity() {
+        assert_eq!(get_app_name(), "QiuDesk");
+        assert_eq!(get_uri_prefix(), "qiudesk://");
+        assert!(!is_custom_client());
     }
 
     #[test]

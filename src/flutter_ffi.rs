@@ -3086,6 +3086,7 @@ pub mod server_side {
         home_dir: JString,
         custom_client_config: JString,
     ) {
+        crate::common::init_app_identity();
         log::debug!("startServer from jvm");
         let mut env = env;
         if let Ok(app_dir) = env.get_string(&app_dir) {
@@ -3107,6 +3108,7 @@ pub mod server_side {
 
     #[no_mangle]
     pub unsafe extern "system" fn Java_ffi_FFI_startService(_env: JNIEnv, _class: JClass) {
+        crate::common::init_app_identity();
         log::debug!("startService from jvm");
         config::Config::set_option("stop-service".into(), "".into());
         crate::rendezvous_mediator::reset_needs_deploy_notification();
@@ -3153,6 +3155,7 @@ pub mod server_side {
         _class: JClass,
         key: JString,
     ) -> jstring {
+        crate::common::init_app_identity();
         let mut env = env;
         let res = if let Ok(key) = env.get_string(&key) {
             let key: String = key.into();
