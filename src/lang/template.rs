@@ -532,7 +532,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Open in new window", ""),
         ("Show displays as individual windows", ""),
         ("Use all my displays for the remote session", ""),
-        ("selinux_tip", ""),
         ("Change view", ""),
         ("Big tiles", ""),
         ("Small tiles", ""),
@@ -829,5 +828,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Custom key mapping", ""),
         ("Rotate screen", ""),
         ("Start remote sessions in landscape", ""),
+        ("username-login-disabled-oidc-unavailable", ""),
+        ("Use DRM screen capture", ""),
+        ("drm-capture-tip", ""),
+        ("wayland-drm-tip", ""),
+        ("login-wayland-drm-tip", ""),
     ].iter().cloned().collect();
 }

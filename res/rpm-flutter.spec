@@ -6,8 +6,12 @@ License:    GPL-3.0
 URL:        https://github.com/qiu233333/rustdesk-keymap
 Vendor:     QiuDesk
 Requires:   gtk3 libxcb libXfixes alsa-lib libva gstreamer1-plugins-base
-Recommends: libayatana-appindicator-gtk3 libxdo
+Recommends: libayatana-appindicator-gtk3 libxdo libdrm.so.2()(64bit) libEGL.so.1()(64bit) libGLESv2.so.2()(64bit)
 Provides:   libdesktop_drop_plugin.so()(64bit), libdesktop_multi_window_plugin.so()(64bit), libfile_selector_linux_plugin.so()(64bit), libflutter_custom_cursor_plugin.so()(64bit), libflutter_linux_gtk.so()(64bit), libscreen_retriever_plugin.so()(64bit), libtray_manager_plugin.so()(64bit), liburl_launcher_linux_plugin.so()(64bit), libwindow_manager_plugin.so()(64bit), libwindow_size_plugin.so()(64bit), libtexture_rgba_renderer_plugin.so()(64bit)
+# libdrmtap is dlopen-ed by the root service only when DRM capture is on, and falls back if it cannot
+# load, so its own dependencies (newer glibc, EGL, libdrm) must not become requirements of the package.
+%global __requires_exclude_from ^/usr/lib/qiudesk/.*$
+%global __provides_exclude_from ^/usr/lib/qiudesk/.*$
 
 # https://docs.fedoraproject.org/en-US/packaging-guidelines/Scriptlets/
 
@@ -31,9 +35,13 @@ install -Dm 644 $HBB/res/qiudesk.desktop -t "%{buildroot}/usr/share/qiudesk/file
 install -Dm 644 $HBB/res/qiudesk-link.desktop -t "%{buildroot}/usr/share/qiudesk/files"
 install -Dm 644 $HBB/res/128x128@2x.png "%{buildroot}/usr/share/icons/hicolor/256x256/apps/qiudesk.png"
 install -Dm 644 $HBB/res/scalable.svg "%{buildroot}/usr/share/icons/hicolor/scalable/apps/qiudesk.svg"
+mkdir -p "%{buildroot}/usr/lib/qiudesk"
+so=$(find "${DRMTAP_PREBUILT_DIR:-${HBB}/third_party/libdrmtap/build-pkg}" -maxdepth 1 -type f -name 'libdrmtap.so.0.*' 2>/dev/null || true)
+if [ -n "$so" ]; then install -Dm 755 "$so" -t "%{buildroot}/usr/lib/qiudesk"; ln -s "$(basename "$so")" "%{buildroot}/usr/lib/qiudesk/libdrmtap.so.0"; fi
 
 %files
 /usr/share/qiudesk/*
+/usr/lib/qiudesk
 /usr/share/qiudesk/files/qiudesk.service
 /usr/share/icons/hicolor/256x256/apps/qiudesk.png
 /usr/share/icons/hicolor/scalable/apps/qiudesk.svg
