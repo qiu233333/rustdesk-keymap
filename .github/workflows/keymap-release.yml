@@ -51,12 +51,17 @@ jobs:
           version: 15.0.6
 
       - name: Install flutter
-        id: flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225  # v2.12.0; https://github.com/subosito/flutter-action/issues/277
-        with:
-          channel: "stable"
-          flutter-version: 3.24.5
-          architecture: x64
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'flutter_windows_3.24.5-stable.zip'
+          curl.exe --fail --location --retry 3 --output $archive https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.24.5-stable.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK download failed' }
+          tar.exe -xf $archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK extraction failed' }
+          $flutterRoot = Join-Path $env:RUNNER_TEMP 'flutter'
+          if (-not (Test-Path "$flutterRoot/bin/flutter.bat")) { throw 'Flutter SDK executable missing' }
+          "FLUTTER_ROOT=$flutterRoot" >> $env:GITHUB_ENV
+          "$flutterRoot/bin" >> $env:GITHUB_PATH
 
       - name: Replace engine with rustdesk custom flutter engine
         run: |
@@ -64,7 +69,7 @@ jobs:
           flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          mv -Force windows-x64-release/*  C:/hostedtoolcache/windows/flutter/stable-3.24.5-x64/bin/cache/artifacts/engine/windows-x64-release/
+          mv -Force windows-x64-release/* "$env:FLUTTER_ROOT/bin/cache/artifacts/engine/windows-x64-release/"
 
       - name: Patch flutter
         shell: bash
